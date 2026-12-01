@@ -1,0 +1,4 @@
+# PyQt6 is the primary binding; the code also runs on PyQt5 if PyQt6 is not
+# available (see litearm_ident_gui/qt_compat.py).
+PyQt6>=6.5
+pyserial>=3.5

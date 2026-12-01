@@ -1,0 +1,13 @@
+LiteArm Dynamics Identification GUI
+Copyright 2026 nexform-tech
+
+This product includes third-party software:
+
+- litearm-cpp, located in sdk/litearm-cpp/, licensed under the Apache
+  License, Version 2.0. See sdk/litearm-cpp/LICENSE.
+- Eigen, located in sdk/third_party/eigen3/, licensed under the Mozilla
+  Public License 2.0 and BSD licenses. See
+  sdk/third_party/eigen3/LICENSE.
+
+The WenQuanYi Micro Hei font is not bundled. On systems without a CJK font,
+install one through the operating system's package manager.

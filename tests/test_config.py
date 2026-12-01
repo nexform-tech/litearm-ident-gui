@@ -1,0 +1,134 @@
+"""Unit tests for litearm_ident_gui.config."""
+
+from __future__ import annotations
+
+import json
+import os
+import stat
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from litearm_ident_gui import config
+
+
+class ClampCyclesTest(unittest.TestCase):
+    def test_default_for_invalid_values(self):
+        self.assertEqual(config.clamp_cycles(None), config.DEFAULT_CYCLES)
+        self.assertEqual(config.clamp_cycles("abc"), config.DEFAULT_CYCLES)
+
+    def test_never_below_three(self):
+        self.assertEqual(config.clamp_cycles(0), config.MIN_CYCLES)
+        self.assertEqual(config.clamp_cycles(-5), config.MIN_CYCLES)
+        self.assertEqual(config.clamp_cycles(2), config.MIN_CYCLES)
+
+    def test_keeps_valid_value_and_caps_high(self):
+        self.assertEqual(config.clamp_cycles(7), 7)
+        self.assertEqual(config.clamp_cycles(10_000), config.MAX_CYCLES)
+
+
+class ConfigIOtest(unittest.TestCase):
+    def test_missing_file_yields_defaults(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            loaded = config.AppConfig.load(path)
+            self.assertEqual(loaded.cycles, config.DEFAULT_CYCLES)
+            self.assertEqual(loaded.bin_dir, "")
+
+    def test_corrupt_file_yields_defaults(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            path.write_text("{not json", encoding="utf-8")
+            self.assertEqual(config.AppConfig.load(path).cycles, config.DEFAULT_CYCLES)
+
+    def test_home_first_roundtrip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            config.AppConfig(home_first=True).save(path)
+            self.assertTrue(config.AppConfig.load(path).home_first)
+            self.assertFalse(config.AppConfig().home_first)
+
+    def test_roundtrip_and_cycles_clamped_on_load(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            original = config.AppConfig(
+                bin_dir="/tmp/build",
+                last_port="/dev/ttyACM0",
+                last_output="/tmp/out.yaml",
+                sn_template="/tmp/SN.yaml",
+                cycles=5,
+            )
+            original.save(path)
+            loaded = config.AppConfig.load(path)
+            self.assertEqual(loaded.to_dict(), original.to_dict())
+
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            raw["cycles"] = 1
+            path.write_text(json.dumps(raw), encoding="utf-8")
+            self.assertEqual(config.AppConfig.load(path).cycles, config.MIN_CYCLES)
+
+
+class FindRepoAssetTest(unittest.TestCase):
+    def test_finds_asset_beside_build_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "litearm-cpp-dynid"
+            build = repo / "build"
+            examples = repo / "examples"
+            build.mkdir(parents=True)
+            examples.mkdir()
+            asset = examples / "SN.yaml"
+            asset.write_text("template\n", encoding="utf-8")
+            self.assertEqual(
+                config.find_repo_asset(build, "examples/SN.yaml"), asset.resolve()
+            )
+
+    def test_returns_none_when_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(config.find_repo_asset(Path(tmp), "examples/nope.yaml"))
+
+
+def _make_exe(path: Path) -> None:
+    path.write_text("", encoding="utf-8")
+    if os.name != "nt":
+        path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+
+class DiscoverToolsTest(unittest.TestCase):
+    def test_preferred_directory_wins(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp) / "build"
+            build.mkdir()
+            _make_exe(build / config.exe_name(config.IDENTIFY_EXE))
+            _make_exe(build / config.exe_name(config.CLI_EXE))
+            tools = config.discover_tools(str(build))
+            self.assertTrue(tools.usable)
+            self.assertTrue(tools.can_probe)
+            self.assertEqual(tools.identify, build.resolve() / config.exe_name(config.IDENTIFY_EXE))
+
+    @unittest.skipIf(os.name == "nt", "POSIX executable-bit check")
+    def test_non_executable_file_is_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp) / "build"
+            build.mkdir()
+            (build / config.exe_name(config.IDENTIFY_EXE)).write_text("", encoding="utf-8")
+            # 0644: present but not executable.
+            with mock.patch.object(
+                config, "_candidate_bin_dirs", return_value=iter([build])
+            ), mock.patch.object(config.shutil, "which", return_value=None):
+                tools = config.discover_tools(str(build))
+            self.assertFalse(tools.usable)
+
+    def test_missing_tools_reported_not_raised(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tools = config.discover_tools(tmp)
+            # A temp dir has no binaries; PATH may have them, so only assert
+            # that a Toolchain is returned and missing paths are None.
+            self.assertIsInstance(tools, config.Toolchain)
+            if not tools.usable:
+                self.assertIsNone(tools.identify)
+                self.assertIn(config.exe_name(config.IDENTIFY_EXE), tools.missing_summary())
+
+
+if __name__ == "__main__":
+    unittest.main()

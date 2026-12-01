@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.qt-runtime/
+.cache/
+.tools/
+config.json
+config.json.tmp
+ident_result/
+assets/fonts/
+sdk/litearm-cpp/build/
+.coverage
+.coverage.*
+.ruff_cache/
+*.egg-info/
+build/
+dist/

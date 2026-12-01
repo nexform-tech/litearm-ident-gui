@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+# Static archiver backed by the folder-local ziglang package.
+APP_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+exec "$APP_DIR/.venv/bin/python" -m ziglang ar "$@"
