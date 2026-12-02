@@ -79,6 +79,44 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
 
     window = MainWindow()
     window.show()
+    window.raise_()
+    window.activateWindow()
+
+    # A python.exe / Start-Process launch starts with a console or an inactive
+    # window.  Windows keeps the IME context on the previously focused window
+    # until the Qt window is activated, so force it to the foreground.
+    def _activate_window() -> None:
+        window.raise_()
+        window.activateWindow()
+        if sys.platform == "win32":
+            try:
+                import ctypes
+
+                user32 = ctypes.windll.user32
+                kernel32 = ctypes.windll.kernel32
+                hwnd = int(window.winId())
+                fg = user32.GetForegroundWindow()
+                fg_thread = user32.GetWindowThreadProcessId(fg, None)
+                cur_thread = kernel32.GetCurrentThreadId()
+                attached = bool(fg_thread and fg_thread != cur_thread)
+                if attached:
+                    user32.AttachThreadInput(fg_thread, cur_thread, True)
+                try:
+                    user32.SetForegroundWindow(hwnd)
+                    user32.BringWindowToTop(hwnd)
+                finally:
+                    if attached:
+                        user32.AttachThreadInput(fg_thread, cur_thread, False)
+            except Exception:
+                pass
+        # Create the Windows input context on an editable widget.
+        try:
+            window.port_combo.setFocus()
+        except Exception:
+            pass
+
+    QTimer.singleShot(0, _activate_window)
+    QTimer.singleShot(250, _activate_window)
 
     # CI/WSL smoke test: auto-quit after N ms without touching the UI.
     smoke_ms = os.environ.get("LITEARM_GUI_SMOKE_MS", "").strip()
