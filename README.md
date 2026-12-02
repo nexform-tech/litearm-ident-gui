@@ -1,5 +1,9 @@
 English | [简体中文](README.zh-CN.md)
 
+LiteArm Dynamics Identification GUI is a PyQt desktop front-end for
+identifying the dynamics of the LiteArm 7-DoF arm through the litearm-cpp
+toolchain.
+
 # LiteArm Dynamics Identification GUI
 
 A PyQt desktop front-end for the LiteArm 7-DoF arm. It wraps the

@@ -1,5 +1,8 @@
 [English](README.md) | 简体中文
 
+LiteArm 动力学辨识上位机是面向 LiteArm 7 轴机械臂的 PyQt 桌面工具，
+通过 litearm-cpp 工具链完成动力学辨识。
+
 # LiteArm 动力学辨识上位机
 
 LiteArm 7 轴机械臂的 PyQt 桌面前端，封装
