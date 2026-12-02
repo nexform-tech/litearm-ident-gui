@@ -241,7 +241,7 @@ struct FirmwareVersion {
     int major = 0;
     int minor = 0;
     int patch = 0;
-    std::string variant;   // 只有 "7J"; "1J" (台架单电机) 已弃用, connect() 会拒
+    std::string variant;   // "7J" 或测试固件 "7J-T"; "1J" 已弃用, connect() 会拒
     bool operator<(const FirmwareVersion& o) const {
         if (major != o.major) return major < o.major;
         if (minor != o.minor) return minor < o.minor;
@@ -253,7 +253,8 @@ struct FirmwareVersion {
     }
 };
 
-/// 'Litearm1.5.2-7J' -> {1,5,2,"7J"}; 旧 'A1.x-...-USB' 返回 nullopt(不符合新约定)。
+/// 'Litearm1.5.2-7J' -> {1,5,2,"7J"}; 'Litearm1.12.3-7J-T' 也接受;
+/// 旧 'A1.x-...-USB' 返回 nullopt(不符合新约定)。
 std::optional<FirmwareVersion> parse_firmware_version(const std::string& ver);
 
 /// 从串口噪声文本里解析开机签名 -> "normal" | "iwdg-rst"; 没有则 nullopt。

@@ -15,6 +15,12 @@ class FirmwareParseTest(unittest.TestCase):
     def test_valid_1j_firmware(self):
         self.assertEqual(device.parse_firmware_version("Litearm1.5.2-1J"), (1, 5, 2, "1J"))
 
+    def test_valid_7j_test_firmware(self):
+        self.assertTrue(device.is_litearm_firmware("Litearm1.12.3-7J-T"))
+        self.assertEqual(
+            device.parse_firmware_version("Litearm1.12.3-7J-T"), (1, 12, 3, "7J")
+        )
+
     def test_rejects_other_devices(self):
         for name in ("", "Arduino", "Litearm", "Litearm1.8", "litearm1.8.0-7J"):
             self.assertFalse(device.is_litearm_firmware(name), name)
@@ -29,6 +35,14 @@ class ProbeOutputTest(unittest.TestCase):
         self.assertEqual(result.firmware, "Litearm1.8.0-7J")
         self.assertEqual(result.joints, 7)
         self.assertIn("7J", result.detail)
+
+    def test_success_with_test_suffix(self):
+        result = device.parse_probe_output(
+            "firmware: Litearm1.12.3-7J-T | n = 7\n", 0
+        )
+        self.assertTrue(result.is_litearm)
+        self.assertEqual(result.firmware, "Litearm1.12.3-7J-T")
+        self.assertEqual(result.joints, 7)
 
     def test_not_litearm_on_nonzero_exit(self):
         result = device.parse_probe_output(
