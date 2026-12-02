@@ -19,8 +19,10 @@ LITEARM_PID = 0x606F
 FIRMWARE_PREFIX = "Litearm"
 _FIRMWARE_RE = re.compile(r"firmware:\s*(\S+)")
 _JOINTS_RE = re.compile(r"\bn\s*=\s*(\d+)")
-# Litearm<major>.<minor>.<patch>-<7J|1J>
-_FIRMWARE_VERSION_RE = re.compile(r"^Litearm(\d+)\.(\d+)\.(\d+)-(7J|1J)$")
+# Litearm<major>.<minor>.<patch>-<7J|1J>[-T]
+_FIRMWARE_VERSION_RE = re.compile(
+    r"^Litearm(\d+)\.(\d+)\.(\d+)-(7J|1J)(?:-T)?$"
+)
 
 
 @dataclass(frozen=True)
