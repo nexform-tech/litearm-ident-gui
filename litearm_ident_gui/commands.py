@@ -20,6 +20,7 @@ def build_identify_arguments(
     sn_template: Optional[Path] = None,
     coeffs: Optional[Path] = None,
     home_first: bool = False,
+    full_inertia: bool = False,
 ) -> list[str]:
     """Arguments for ``10_identify --go``.
 
@@ -45,4 +46,6 @@ def build_identify_arguments(
         arguments.extend(["--coeffs", str(coeffs)])
     if home_first:
         arguments.append("--home-first")
+    if full_inertia:
+        arguments.append("--full-inertia")
     return arguments

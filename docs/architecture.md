@@ -51,6 +51,8 @@ safety.
 
 - Use platform default fonts; do not bundle a specific CJK font.
 - Reset before enable so the firmware starts from a clean state.
+- Full-inertia identification is enabled by default with four rounds per
+  segment; clearing it uses the fixed-inertia friction/armature solve.
 - Windows defaults: 100 Hz, 0.05 s deadline tolerance, high-resolution timer.
   Linux defaults: 300 Hz, 0.02 s.
 - Prefer direct USB over WSL USB/IP for real-time MIT streaming.

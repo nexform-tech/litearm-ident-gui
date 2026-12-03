@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Optional
 
-# The repository root: config.json, ident_result/, sdk/ and scripts/ live here.
-APP_DIR = Path(__file__).resolve().parent.parent
+# Everything the GUI writes (config, ident_result) stays in this folder.
+APP_DIR = Path(__file__).resolve().parent
 # Portable/CI override; the default keeps settings next to the app.
 _CONFIG_OVERRIDE = os.environ.get("LITEARM_H7_CONFIG")
 CONFIG_PATH = (
@@ -23,7 +23,7 @@ CONFIG_PATH = (
     else APP_DIR / "config.json"
 )
 
-DEFAULT_CYCLES = 3
+DEFAULT_CYCLES = 4
 MIN_CYCLES = 3
 MAX_CYCLES = 99
 
@@ -212,6 +212,7 @@ class AppConfig:
     sn_template: str = ""
     cycles: int = DEFAULT_CYCLES
     home_first: bool = False
+    full_inertia: bool = True
 
     @classmethod
     def load(cls, path: Path = CONFIG_PATH) -> "AppConfig":
@@ -229,6 +230,7 @@ class AppConfig:
             sn_template=str(raw.get("sn_template", "") or ""),
             cycles=clamp_cycles(raw.get("cycles", DEFAULT_CYCLES)),
             home_first=bool(raw.get("home_first", False)),
+            full_inertia=bool(raw.get("full_inertia", True)),
         )
 
     def to_dict(self) -> dict:
@@ -239,6 +241,7 @@ class AppConfig:
             "sn_template": self.sn_template,
             "cycles": clamp_cycles(self.cycles),
             "home_first": bool(self.home_first),
+            "full_inertia": bool(self.full_inertia),
         }
 
     def save(self, path: Path = CONFIG_PATH) -> None:

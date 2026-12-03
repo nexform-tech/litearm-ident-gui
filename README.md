@@ -18,7 +18,10 @@ run a Fourier-excitation identification, and export the controller SN YAML.
   (VID:PID `1d50:606f`).
 - Firmware handshake and 7-joint validation through
   `litearm-cpp --port <PORT> fw`.
-- Configurable identification rounds per excitation segment (minimum 3).
+- Configurable identification rounds per excitation segment (default 4,
+  minimum 3).
+- Full-inertia identification (`--full-inertia`) is enabled by default; clear
+  the option to solve only friction/armature with the fixed-inertia bank.
 - Start sequence: reset, enable, then `10_identify --go`.
 - Optional `--home-first` for arms folded against their limits.
 - Automatic SN YAML export to a chosen path without silently overwriting
@@ -96,7 +99,7 @@ multi-config generator). The GUI auto-detects them.
 
 1. Select the connected device in the serial picker.
 2. Click **检测设备 / Detect device**; wait for `Litearm…-7J`.
-3. Set rounds (minimum 3).
+3. Set rounds (default 4, minimum 3) and keep or clear **full inertia**.
 4. Optionally choose an SN template, output YAML path, and **home first**.
 5. Click **开始辨识 / Start identification** and confirm the safety prompt.
 6. The app resets and enables the arm, runs `10_identify --go`, and exports the

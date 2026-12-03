@@ -41,7 +41,9 @@ class GuiSmokeTest(unittest.TestCase):
             try:
                 self.assertIn("LiteArm", window.windowTitle())
                 self.assertEqual(window.cycles_spin.minimum(), 3)
-                self.assertEqual(window.cycles_spin.value(), 3)
+                self.assertEqual(window.cycles_spin.value(), config.DEFAULT_CYCLES)
+                self.assertEqual(window.cycles_spin.value(), 4)
+                self.assertTrue(window.full_inertia_check.isChecked())
                 self.assertEqual(window.cycles_spin.maximum(), config.MAX_CYCLES)
                 self.assertFalse(window.start_button.isEnabled())
                 self.assertFalse(window.save_as_button.isEnabled())

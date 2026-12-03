@@ -67,6 +67,19 @@ class BuildIdentifyArgumentsTest(unittest.TestCase):
         )
         self.assertIn("--home-first", homed)
 
+    def test_full_inertia_flag(self):
+        default = commands.build_identify_arguments(
+            port="/dev/ttyACM0", cycles=4, output_dir=Path("/tmp/out")
+        )
+        self.assertNotIn("--full-inertia", default)
+        full = commands.build_identify_arguments(
+            port="/dev/ttyACM0",
+            cycles=4,
+            output_dir=Path("/tmp/out"),
+            full_inertia=True,
+        )
+        self.assertIn("--full-inertia", full)
+
     def test_empty_port_rejected(self):
         with self.assertRaises(ValueError):
             commands.build_identify_arguments(
