@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Optional
 
-# Everything the GUI writes (config, ident_result) stays in this folder.
-APP_DIR = Path(__file__).resolve().parent
+# The repository root: config.json, ident_result/, sdk/ and scripts/ live here.
+APP_DIR = Path(__file__).resolve().parent.parent
 # Portable/CI override; the default keeps settings next to the app.
 _CONFIG_OVERRIDE = os.environ.get("LITEARM_H7_CONFIG")
 CONFIG_PATH = (

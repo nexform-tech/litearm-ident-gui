@@ -95,6 +95,25 @@ class FindRepoAssetTest(unittest.TestCase):
             self.assertIsNone(config.find_repo_asset(Path(tmp), "examples/nope.yaml"))
 
 
+class RepoLayoutTest(unittest.TestCase):
+    """APP_DIR must be the repository root, not the package folder.
+
+    The 构建工具 button joins APP_DIR with ``scripts/build_sdk.py`` and
+    ``sdk/litearm-cpp``; when APP_DIR pointed at ``litearm_ident_gui/`` those
+    lookups failed and the GUI reported "未找到构建脚本".
+    """
+
+    def test_build_assets_live_under_app_dir(self):
+        self.assertTrue(
+            (config.APP_DIR / "scripts" / "build_sdk.py").is_file(),
+            f"build_sdk.py not under APP_DIR: {config.APP_DIR}",
+        )
+        self.assertTrue(
+            (config.APP_DIR / "sdk" / "litearm-cpp" / "CMakeLists.txt").is_file(),
+            f"bundled SDK not under APP_DIR: {config.APP_DIR}",
+        )
+
+
 def _make_exe(path: Path) -> None:
     path.write_text("", encoding="utf-8")
     if os.name != "nt":
