@@ -148,6 +148,16 @@ class PanelsMixin:
         )
         self.home_first_check.toggled.connect(self._save_config)
         grid.addWidget(self.home_first_check, 3, 1, 1, 2)
+
+        self.full_inertia_check = QtWidgets.QCheckBox(
+            "完整惯量辨识（--full-inertia）"
+        )
+        self.full_inertia_check.setChecked(True)
+        self.full_inertia_check.setToolTip(
+            "求解全部 96 个参数（含惯量），而不是固定惯量只解摩擦/电枢"
+        )
+        self.full_inertia_check.toggled.connect(self._save_config)
+        grid.addWidget(self.full_inertia_check, 4, 1, 1, 2)
         return box
 
     def _build_run_group(self) -> QtWidgets.QGroupBox:

@@ -42,6 +42,13 @@ class ConfigIOtest(unittest.TestCase):
             path.write_text("{not json", encoding="utf-8")
             self.assertEqual(config.AppConfig.load(path).cycles, config.DEFAULT_CYCLES)
 
+    def test_full_inertia_default_and_roundtrip(self):
+        self.assertTrue(config.AppConfig().full_inertia)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            config.AppConfig(full_inertia=False).save(path)
+            self.assertFalse(config.AppConfig.load(path).full_inertia)
+
     def test_home_first_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "config.json"
