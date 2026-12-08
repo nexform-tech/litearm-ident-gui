@@ -30,6 +30,57 @@ MAX_CYCLES = 99
 IDENTIFY_EXE = "10_identify"
 CLI_EXE = "litearm-cpp"
 
+# Mount orientation: the base-frame gravity vector fed to ``10_identify``.
+# Upright is the CLI default (gravity 0,0,-9.81) and passes no flag; every
+# other pose adds ``--gravity X,Y,Z``.  The six poses mirror litearm-studio's
+# installation presets (src/features/settings/installationPose.ts), where the
+# vector is ``R(base_rpy)ᵀ·(0,0,-9.81)`` in m/s², not a unit vector.
+MOUNT_UPRIGHT = "upright"
+MOUNT_INVERTED = "inverted"
+MOUNT_SIDE_X = "side_x"
+MOUNT_SIDE_NEG_X = "side_neg_x"
+MOUNT_SIDE_Y = "side_y"
+MOUNT_SIDE_NEG_Y = "side_neg_y"
+MOUNT_OPTIONS = (
+    (MOUNT_UPRIGHT, "正装（默认，重力 0,0,-9.81）"),
+    (MOUNT_INVERTED, "倒装（重力 0,0,9.81）"),
+    (MOUNT_SIDE_X, "侧装 +X（重力 9.81,0,0）"),
+    (MOUNT_SIDE_NEG_X, "侧装 -X（重力 -9.81,0,0）"),
+    (MOUNT_SIDE_Y, "侧装 +Y（重力 0,9.81,0）"),
+    (MOUNT_SIDE_NEG_Y, "侧装 -Y（重力 0,-9.81,0）"),
+)
+MOUNT_GRAVITY = {
+    MOUNT_UPRIGHT: (0.0, 0.0, -9.81),
+    MOUNT_INVERTED: (0.0, 0.0, 9.81),
+    MOUNT_SIDE_X: (9.81, 0.0, 0.0),
+    MOUNT_SIDE_NEG_X: (-9.81, 0.0, 0.0),
+    MOUNT_SIDE_Y: (0.0, 9.81, 0.0),
+    MOUNT_SIDE_NEG_Y: (0.0, -9.81, 0.0),
+}
+# Earlier builds stored a two-value "side"; keep those configs working.
+MOUNT_ALIASES = {"side": MOUNT_SIDE_NEG_Y}
+
+
+def normalize_mount(value: object) -> str:
+    """Return a known mount code, falling back to upright."""
+    if not isinstance(value, str):
+        return MOUNT_UPRIGHT
+    value = MOUNT_ALIASES.get(value, value)
+    return value if value in MOUNT_GRAVITY else MOUNT_UPRIGHT
+
+
+def mount_gravity(mount: str) -> tuple[float, float, float]:
+    """Base-frame gravity for ``mount``; raises ValueError when unknown."""
+    try:
+        return MOUNT_GRAVITY[mount]
+    except KeyError:
+        raise ValueError(f"未知的安装方式：{mount!r}") from None
+
+
+def format_gravity(gravity: tuple[float, float, float]) -> str:
+    """Render a gravity vector the way ``10_identify --gravity`` expects."""
+    return ",".join(f"{value:g}" for value in gravity)
+
 
 def exe_name(base: str) -> str:
     """Return the platform-specific executable file name."""
@@ -213,6 +264,7 @@ class AppConfig:
     cycles: int = DEFAULT_CYCLES
     home_first: bool = False
     full_inertia: bool = True
+    mount: str = MOUNT_UPRIGHT
 
     @classmethod
     def load(cls, path: Path = CONFIG_PATH) -> "AppConfig":
@@ -231,6 +283,7 @@ class AppConfig:
             cycles=clamp_cycles(raw.get("cycles", DEFAULT_CYCLES)),
             home_first=bool(raw.get("home_first", False)),
             full_inertia=bool(raw.get("full_inertia", True)),
+            mount=normalize_mount(raw.get("mount", MOUNT_UPRIGHT)),
         )
 
     def to_dict(self) -> dict:
@@ -242,6 +295,7 @@ class AppConfig:
             "cycles": clamp_cycles(self.cycles),
             "home_first": bool(self.home_first),
             "full_inertia": bool(self.full_inertia),
+            "mount": normalize_mount(self.mount),
         }
 
     def save(self, path: Path = CONFIG_PATH) -> None:

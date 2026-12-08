@@ -88,12 +88,14 @@ class MainWindow(PanelsMixin, QtWidgets.QMainWindow):
         self._tool_dir_explicit = bool(self._config.bin_dir)
 
         self.setWindowTitle("LiteArm 动力学辨识上位机")
-        self.resize(940, 800)
-        self.setMinimumSize(780, 660)
+        self.resize(960, 900)
         # Loading settings must not trigger valueChanged -> _save_config while
         # the other fields are still empty.
         self._loading = True
         self._build_ui()
+        # Honour the layout's real minimum: an explicit smaller minimum would
+        # let the grid compress its rows and overlap the labels.
+        self.setMinimumSize(self.minimumSizeHint())
         self.output_edit.textEdited.connect(self._on_output_edited)
         self._apply_config()
         self._loading = False
@@ -109,6 +111,10 @@ class MainWindow(PanelsMixin, QtWidgets.QMainWindow):
         self.output_edit.setText(self._config.last_output)
         self.home_first_check.setChecked(self._config.home_first)
         self.full_inertia_check.setChecked(self._config.full_inertia)
+        mount = config.normalize_mount(self._config.mount)
+        mount_index = self.mount_combo.findData(mount)
+        if mount_index >= 0:
+            self.mount_combo.setCurrentIndex(mount_index)
         if self._config.bin_dir:
             self.tool_edit.setText(self._config.bin_dir)
 
@@ -133,6 +139,9 @@ class MainWindow(PanelsMixin, QtWidgets.QMainWindow):
         self._config.sn_template = self.sn_edit.text().strip()
         self._config.home_first = self.home_first_check.isChecked()
         self._config.full_inertia = self.full_inertia_check.isChecked()
+        self._config.mount = (
+            self.mount_combo.currentData() or config.MOUNT_UPRIGHT
+        )
         self._config.bin_dir = self._tool_dir_for_config()
         if self._config_path is not None:
             self._config.save(self._config_path)
@@ -512,6 +521,8 @@ class MainWindow(PanelsMixin, QtWidgets.QMainWindow):
         cycles = self.cycles_spin.value()
         home_first = self.home_first_check.isChecked()
         full_inertia = self.full_inertia_check.isChecked()
+        mount = self.mount_combo.currentData() or config.MOUNT_UPRIGHT
+        mount_label = dict(config.MOUNT_OPTIONS).get(mount, mount)
 
         self._output_was_user = bool(self.output_edit.text().strip()) and not (
             self._output_auto_filled
@@ -534,6 +545,7 @@ class MainWindow(PanelsMixin, QtWidgets.QMainWindow):
                 f"串口：{port.device}\n"
                 f"每段辨识轮次：{cycles}（默认激励 2 段）\n"
                 f"完整惯量辨识：{'是（--full-inertia）' if full_inertia else '否'}\n"
+                f"安装方式：{mount_label}\n"
                 f"开始前回零：{'是' if home_first else '否'}\n"
                 f"输出 YAML：{display_destination}\n\n"
                 "机械臂将先复位（reset）再使能，并按傅里叶轨迹运动。\n"
@@ -592,6 +604,7 @@ class MainWindow(PanelsMixin, QtWidgets.QMainWindow):
                 coeffs=coeffs,
                 home_first=home_first,
                 full_inertia=full_inertia,
+                mount=mount,
             )
         except ValueError as exc:
             shutil.rmtree(output_dir, ignore_errors=True)

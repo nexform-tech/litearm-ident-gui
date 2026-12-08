@@ -110,12 +110,14 @@ class PanelsMixin:
         self.cycles_spin.setValue(config.DEFAULT_CYCLES)
         self.cycles_spin.setSuffix(" 轮")
         self.cycles_spin.setMaximumWidth(120)
-        self.cycles_spin.setToolTip("每段傅里叶激励的循环次数；最少 3 轮")
+        self.cycles_spin.setToolTip(
+            f"每段傅里叶激励的循环次数；最少 {config.MIN_CYCLES} 轮。"
+            f"默认激励文件含 2 段，每段都会重复该轮数（默认 {config.DEFAULT_CYCLES} 轮）"
+        )
         self.cycles_spin.valueChanged.connect(self._save_config)
         self.cycles_spin.editingFinished.connect(self._normalize_cycles)
         self.cycles_hint = QtWidgets.QLabel(
-            f"最少 {config.MIN_CYCLES} 轮（默认 {config.DEFAULT_CYCLES} 轮）；"
-            "默认激励文件含 2 段，每段都会重复该轮数"
+            f"最少 {config.MIN_CYCLES} 轮（默认 {config.DEFAULT_CYCLES} 轮）"
         )
         self.cycles_hint.setStyleSheet("color:#5f6368;")
         grid.addWidget(QtWidgets.QLabel("每段辨识轮次"), 0, 0)
@@ -124,6 +126,7 @@ class PanelsMixin:
 
         self.sn_edit = QtWidgets.QLineEdit()
         self.sn_edit.setPlaceholderText("留空则自动使用 litearm-cpp 的 examples/SN.yaml")
+        self.sn_edit.setMinimumWidth(320)
         self.sn_edit.editingFinished.connect(self._save_config)
         self.sn_browse_button = QtWidgets.QPushButton("浏览…")
         self.sn_browse_button.clicked.connect(self._on_browse_sn_template)
@@ -133,6 +136,7 @@ class PanelsMixin:
 
         self.output_edit = QtWidgets.QLineEdit()
         self.output_edit.setPlaceholderText("留空则导出到 ./ident_result/SN_<时间戳>.yaml")
+        self.output_edit.setMinimumWidth(320)
         self.output_edit.editingFinished.connect(self._save_config)
         self.output_browse_button = QtWidgets.QPushButton("浏览…")
         self.output_browse_button.clicked.connect(self._on_browse_output)
@@ -158,6 +162,21 @@ class PanelsMixin:
         )
         self.full_inertia_check.toggled.connect(self._save_config)
         grid.addWidget(self.full_inertia_check, 4, 1, 1, 2)
+
+        self.mount_combo = QtWidgets.QComboBox()
+        for value, label in config.MOUNT_OPTIONS:
+            self.mount_combo.addItem(label, value)
+        self.mount_combo.setSizeAdjustPolicy(
+            QtWidgets.QComboBox.AdjustToContents
+        )
+        self.mount_combo.setToolTip(
+            "安装方向决定 base 系重力（m/s²，与 litearm-studio 的安装姿态一致）。\n"
+            "正装是 CLI 默认，不传参（等同 --gravity 0,0,-9.81）；\n"
+            "其他装法会追加 --gravity X,Y,Z，并下发到固件。"
+        )
+        self.mount_combo.currentIndexChanged.connect(self._save_config)
+        grid.addWidget(QtWidgets.QLabel("安装方式"), 5, 0)
+        grid.addWidget(self.mount_combo, 5, 1)
         return box
 
     def _build_run_group(self) -> QtWidgets.QGroupBox:
