@@ -49,6 +49,38 @@ class ConfigIOtest(unittest.TestCase):
             config.AppConfig(full_inertia=False).save(path)
             self.assertFalse(config.AppConfig.load(path).full_inertia)
 
+    def test_mount_default_and_roundtrip(self):
+        self.assertEqual(config.AppConfig().mount, config.MOUNT_UPRIGHT)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            config.AppConfig(mount=config.MOUNT_SIDE_NEG_Y).save(path)
+            self.assertEqual(
+                config.AppConfig.load(path).mount, config.MOUNT_SIDE_NEG_Y
+            )
+
+    def test_mount_presets_match_studio(self):
+        # Same six poses as litearm-studio's installationPose.ts.
+        self.assertEqual(
+            config.MOUNT_GRAVITY,
+            {
+                "upright": (0.0, 0.0, -9.81),
+                "inverted": (0.0, 0.0, 9.81),
+                "side_x": (9.81, 0.0, 0.0),
+                "side_neg_x": (-9.81, 0.0, 0.0),
+                "side_y": (0.0, 9.81, 0.0),
+                "side_neg_y": (0.0, -9.81, 0.0),
+            },
+        )
+        self.assertEqual(len(config.MOUNT_OPTIONS), 6)
+
+    def test_legacy_side_alias_maps_to_neg_y(self):
+        self.assertEqual(config.normalize_mount("side"), config.MOUNT_SIDE_NEG_Y)
+        self.assertEqual(config.normalize_mount("banana"), config.MOUNT_UPRIGHT)
+        self.assertEqual(
+            config.format_gravity(config.mount_gravity(config.MOUNT_SIDE_NEG_Y)),
+            "0,-9.81,0",
+        )
+
     def test_home_first_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "config.json"

@@ -9,7 +9,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from .config import clamp_cycles
+from .config import (
+    MOUNT_UPRIGHT,
+    clamp_cycles,
+    format_gravity,
+    mount_gravity,
+)
 
 
 def build_identify_arguments(
@@ -21,6 +26,7 @@ def build_identify_arguments(
     coeffs: Optional[Path] = None,
     home_first: bool = False,
     full_inertia: bool = False,
+    mount: str = MOUNT_UPRIGHT,
 ) -> list[str]:
     """Arguments for ``10_identify --go``.
 
@@ -48,4 +54,8 @@ def build_identify_arguments(
         arguments.append("--home-first")
     if full_inertia:
         arguments.append("--full-inertia")
+    # Upright is the CLI default; only a non-upright mount needs the flag.
+    gravity = mount_gravity(mount)
+    if mount != MOUNT_UPRIGHT:
+        arguments.extend(["--gravity", format_gravity(gravity)])
     return arguments

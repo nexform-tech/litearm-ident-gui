@@ -80,6 +80,39 @@ class BuildIdentifyArgumentsTest(unittest.TestCase):
         )
         self.assertIn("--full-inertia", full)
 
+    def test_upright_mount_keeps_default_gravity(self):
+        args = commands.build_identify_arguments(
+            port="/dev/ttyACM0", cycles=4, output_dir=Path("/tmp/out")
+        )
+        self.assertNotIn("--gravity", args)
+
+    def test_non_upright_mounts_forward_gravity(self):
+        expected = {
+            "inverted": "0,0,9.81",
+            "side_x": "9.81,0,0",
+            "side_neg_x": "-9.81,0,0",
+            "side_y": "0,9.81,0",
+            "side_neg_y": "0,-9.81,0",
+        }
+        for mount, vector in expected.items():
+            with self.subTest(mount=mount):
+                args = commands.build_identify_arguments(
+                    port="/dev/ttyACM0",
+                    cycles=4,
+                    output_dir=Path("/tmp/out"),
+                    mount=mount,
+                )
+                self.assertEqual(args[args.index("--gravity") + 1], vector)
+
+    def test_unknown_mount_rejected(self):
+        with self.assertRaises(ValueError):
+            commands.build_identify_arguments(
+                port="/dev/ttyACM0",
+                cycles=4,
+                output_dir=Path("/tmp/out"),
+                mount="banana",
+            )
+
     def test_empty_port_rejected(self):
         with self.assertRaises(ValueError):
             commands.build_identify_arguments(
