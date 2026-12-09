@@ -93,6 +93,34 @@ class UniquePathTest(unittest.TestCase):
             self.assertEqual(target.read_text(encoding="utf-8"), "first")
 
 
+class RunLogTest(unittest.TestCase):
+    def test_writes_timestamped_log_next_to_results(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = output.write_run_log(
+                Path(tmp), "line1\nline2\n", datetime(2026, 12, 9, 13, 42, 31)
+            )
+            self.assertEqual(
+                path,
+                Path(tmp) / "ident_result" / "logs" / "ident_20261209_134231.log",
+            )
+            self.assertEqual(path.read_text(encoding="utf-8"), "line1\nline2\n")
+
+    def test_same_second_runs_do_not_overwrite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stamp = datetime(2026, 12, 9, 13, 42, 31)
+            first = output.write_run_log(Path(tmp), "first", stamp)
+            second = output.write_run_log(Path(tmp), "second", stamp)
+            self.assertNotEqual(first, second)
+            self.assertEqual(first.read_text(encoding="utf-8"), "first")
+            self.assertEqual(second.read_text(encoding="utf-8"), "second")
+
+    def test_unwritable_location_returns_none(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            blocker = Path(tmp) / "ident_result"
+            blocker.write_text("not a directory", encoding="utf-8")
+            self.assertIsNone(output.write_run_log(Path(tmp), "x"))
+
+
 class ExportTest(unittest.TestCase):
     def test_copies_and_creates_parents(self):
         with tempfile.TemporaryDirectory() as tmp:

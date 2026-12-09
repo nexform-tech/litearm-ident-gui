@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from . import config, device, output
+from . import config, device, diagnostics, output
 from .commands import build_identify_arguments
 from .qt_compat import (
     TEXT_END,
@@ -545,10 +545,11 @@ class MainWindow(PanelsMixin, QtWidgets.QMainWindow):
                 f"串口：{port.device}\n"
                 f"每段辨识轮次：{cycles}（默认激励 2 段）\n"
                 f"完整惯量辨识：{'是（--full-inertia）' if full_inertia else '否'}\n"
-                f"安装方式：{mount_label}\n"
+                f"安装方式：{mount_label}（会写入固件重力向量，必须与实物一致）\n"
                 f"开始前回零：{'是' if home_first else '否'}\n"
                 f"输出 YAML：{display_destination}\n\n"
                 "机械臂将先复位（reset）再使能，并按傅里叶轨迹运动。\n"
+                "安装方式选错会让重力补偿方向相反，机械臂可能到不了位。\n"
                 "reset 可能短暂失去保持力矩，请托住机械臂。\n"
                 "请确认工作区无人、机械臂已固定、急停按钮可用。\n\n"
                 "是否开始？"
@@ -682,15 +683,18 @@ class MainWindow(PanelsMixin, QtWidgets.QMainWindow):
         if outcome.cancelled:
             self._log_line(outcome.message)
         else:
-            self._log_line(outcome.message)
-            lines = [
-                line for line in outcome.log_text.splitlines() if line.strip()
-            ]
-            tail = "\n".join(lines[-12:])
+            label = "复位" if outcome.action == "reset" else "使能"
+            diagnosis = diagnostics.diagnose_prepare_failure(
+                outcome.log_text,
+                action=outcome.action,
+                message=outcome.message,
+                exit_code=outcome.exit_code,
+            )
+            self._log_line(f"{outcome.message}：{diagnosis.title}")
             QtWidgets.QMessageBox.critical(
                 self,
-                "复位失败" if outcome.action == "reset" else "使能失败",
-                f"{outcome.message}\n\n{tail}\n\n请查看运行日志。",
+                f"{label}失败：{diagnosis.title}",
+                diagnosis.render(),
             )
         self._update_controls()
 
@@ -719,16 +723,19 @@ class MainWindow(PanelsMixin, QtWidgets.QMainWindow):
         else:
             self._set_state("failed")
             self._set_progress(indeterminate=False, value=0)
-            self._log_line(outcome.message)
             self._cleanup_output_dir()
-            lines = [
-                line for line in outcome.log_text.splitlines() if line.strip()
-            ]
-            tail = "\n".join(lines[-12:])
+            diagnosis = diagnostics.diagnose_identify_failure(
+                outcome.log_text,
+                exit_code=outcome.exit_code,
+                message=outcome.message,
+            )
+            log_path = output.write_run_log(config.APP_DIR, outcome.log_text)
+            self._log_line(f"{outcome.message}：{diagnosis.title}")
+            note = f"本次完整日志：{log_path}" if log_path is not None else ""
             QtWidgets.QMessageBox.critical(
                 self,
-                "辨识失败",
-                f"{outcome.message}\n\n{tail}\n\n完整输出见运行日志。",
+                f"辨识失败：{diagnosis.title}",
+                diagnosis.render(note),
             )
         self._update_controls()
 
