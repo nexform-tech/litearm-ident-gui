@@ -13,6 +13,7 @@ from typing import Optional
 
 RESULT_GLOB = "SN_*.yaml"
 DEFAULT_OUTPUT_DIRNAME = "ident_result"
+RUN_LOG_DIRNAME = "logs"
 
 # Required keys of one ``dynamics_parameters`` block in the controller SN file.
 SN_DYNAMICS_KEYS = (
@@ -140,6 +141,28 @@ def unique_path(destination: Path) -> Path:
         if not candidate.exists():
             return candidate
     raise OSError(f"无法为 {destination} 找到不冲突的文件名")
+
+
+def write_run_log(
+    app_dir: Path, text: str, now: Optional[datetime] = None
+) -> Optional[Path]:
+    """Persist one ``10_identify`` run's merged output for later diagnosis.
+
+    The GUI never wrote the log panel to disk before, so a failed run left the
+    operator with only the on-screen tail.  Logs live next to the results
+    (``ident_result/logs/``, already git-ignored).  Returns ``None`` when the
+    directory is not writable; losing the log must never mask the real error.
+    """
+    directory = app_dir / DEFAULT_OUTPUT_DIRNAME / RUN_LOG_DIRNAME
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        path = unique_path(
+            directory / f"ident_{timestamp_suffix(now)}.log"
+        )
+        path.write_text(text or "", encoding="utf-8", errors="replace")
+        return path
+    except OSError:
+        return None
 
 
 def export_yaml(source: Path, destination: Path) -> Path:

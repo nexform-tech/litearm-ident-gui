@@ -455,6 +455,48 @@ class GuiEndToEndTest(unittest.TestCase):
             finally:
                 window.deleteLater()
 
+    def test_payload_failure_dialog_explains_the_cause(self) -> None:
+        """The dialog names the cause and points at studio, not a raw tail."""
+        from litearm_ident_gui import output
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bindir = self._tools(
+                root,
+                "import sys\n"
+                'print("capturing segment 1/2 ...")\n'
+                'print("出错: capture_center: payload mass is non-zero; '
+                'identification assumes an empty arm")\n'
+                "raise SystemExit(1)",
+            )
+            calls = []
+            QtWidgets.QMessageBox.critical = staticmethod(
+                lambda *args, **kwargs: calls.append(args) or YES
+            )
+            window = self._window(root, bindir, str(root / "never.yaml"))
+            try:
+                with mock.patch.object(
+                    output, "write_run_log", return_value=Path("/tmp/ident.log")
+                ):
+                    self._detect(window)
+                    window._on_start()
+                    self.assertTrue(
+                        _pump(
+                            self.app,
+                            lambda: window.state_label.text() == "辨识失败",
+                        ),
+                        window.state_label.text(),
+                    )
+            finally:
+                window.deleteLater()
+
+            self.assertTrue(calls, "没有弹出失败说明")
+            title, body = calls[-1][1], calls[-1][2]
+            self.assertIn("末端负载", title)
+            self.assertIn("litearm-studio", body)
+            self.assertIn("怎么排查", body)
+            self.assertIn("/tmp/ident.log", body)
+
     def test_cancel_identification(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

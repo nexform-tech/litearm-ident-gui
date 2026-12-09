@@ -172,7 +172,9 @@ class PanelsMixin:
         self.mount_combo.setToolTip(
             "安装方向决定 base 系重力（m/s²，与 litearm-studio 的安装姿态一致）。\n"
             "正装是 CLI 默认，不传参（等同 --gravity 0,0,-9.81）；\n"
-            "其他装法会追加 --gravity X,Y,Z，并下发到固件。"
+            "其他装法会追加 --gravity X,Y,Z，并下发到固件。\n"
+            "⚠ 必须与实物一致：选错会把错误的重力向量写进固件，"
+            "机械臂可能到不了位。"
         )
         self.mount_combo.currentIndexChanged.connect(self._save_config)
         grid.addWidget(QtWidgets.QLabel("安装方式"), 5, 0)
